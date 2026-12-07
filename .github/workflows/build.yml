@@ -1,0 +1,50 @@
+name: Build FloatingEdgeAI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'FloatingEdgeAI-source.zip'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract Android project ZIP
+        run: |
+          mkdir -p project
+          unzip -q FloatingEdgeAI-source.zip -d project
+          # The archive contains a top-level FloatingEdgeAI/ folder.
+          if [ -d project/FloatingEdgeAI ]; then
+            cp -a project/FloatingEdgeAI/. .
+          else
+            cp -a project/. .
+          fi
+
+      - name: Build debug APK
+        run: |
+          gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FloatingEdgeAI-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
